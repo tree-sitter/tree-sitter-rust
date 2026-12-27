@@ -77,6 +77,7 @@ module.exports = grammar({
     $._inner_block_doc_comment_marker,
     $._block_comment_content,
     $._line_doc_content,
+    $._before_match_block,
     $._error_sentinel,
   ],
 
@@ -1145,11 +1146,23 @@ module.exports = grammar({
 
     tuple_expression: $ => seq(
       '(',
-      repeat($.attribute_item),
-      seq($._expression, ','),
-      repeat(seq($._expression, ',')),
-      optional($._expression),
+      repeat1(seq($._tuple_element, ',')),
+      optional(choice(
+        $._tuple_element,
+        // With a missing ')', a path followed by a match body can look
+        // like a struct literal. Keep the closing token mandatory.
+        seq(
+          repeat($.attribute_item),
+          choice($.identifier, $.scoped_identifier, $.generic_function),
+          $._before_match_block,
+        ),
+      )),
       ')',
+    ),
+
+    _tuple_element: $ => choice(
+      $._expression,
+      seq(repeat1($.attribute_item), $._expression_except_range),
     ),
 
     unit_expression: _ => seq('(', ')'),
