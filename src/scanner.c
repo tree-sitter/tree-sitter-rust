@@ -14,6 +14,7 @@ enum TokenType {
     BLOCK_INNER_DOC_MARKER,
     BLOCK_COMMENT_CONTENT,
     LINE_DOC_CONTENT,
+    BEFORE_MATCH_BLOCK,
     ERROR_SENTINEL
 };
 
@@ -332,6 +333,75 @@ static inline bool process_block_comment(TSLexer *lexer, const bool *valid_symbo
     return false;
 }
 
+// Look past trivia without moving the token boundary into the match body.
+static void skip_trivia(TSLexer *lexer) {
+    for (;;) {
+        while (iswspace(lexer->lookahead)) {
+            advance(lexer);
+        }
+        if (lexer->lookahead != '/') return;
+        advance(lexer);
+        if (lexer->lookahead == '/') {
+            while (!lexer->eof(lexer) && lexer->lookahead != '\n') {
+                advance(lexer);
+            }
+        } else if (lexer->lookahead == '*') {
+            advance(lexer);
+            unsigned depth = 1;
+            while (depth && !lexer->eof(lexer)) {
+                int32_t c = lexer->lookahead;
+                advance(lexer);
+                if (c == '/' && lexer->lookahead == '*') {
+                    advance(lexer);
+                    depth++;
+                } else if (c == '*' && lexer->lookahead == '/') {
+                    advance(lexer);
+                    depth--;
+                }
+            }
+        } else {
+            return;
+        }
+    }
+}
+
+// A path before a missing ')' may appear to start a struct literal.
+// Recognize common arm prefixes that cannot start a field initializer.
+static bool before_match_block(TSLexer *lexer) {
+    lexer->mark_end(lexer);
+    advance(lexer); // Leave '{' for the match body.
+    skip_trivia(lexer);
+
+    // Skip simple outer attributes. Leave nested or quoted tokens to the parser.
+    while (lexer->lookahead == '#') {
+        advance(lexer);
+        if (lexer->lookahead != '[') return false;
+        advance(lexer);
+        while (iswalnum(lexer->lookahead) || iswspace(lexer->lookahead) ||
+               lexer->lookahead == '_' || lexer->lookahead == '(' || lexer->lookahead == ')' ||
+               lexer->lookahead == ',') {
+            advance(lexer);
+        }
+        if (lexer->lookahead != ']') return false;
+        advance(lexer);
+        skip_trivia(lexer);
+    }
+
+    // A field name or index must be followed by ':', ',' or '}'. A leading
+    // '..' can be a struct update. Avoid guessing on unfinished fields.
+    if (lexer->lookahead == '.') return false;
+    while (iswalnum(lexer->lookahead) || lexer->lookahead == '_' || lexer->lookahead == '#' ||
+           lexer->lookahead >= 128) {
+        advance(lexer);
+    }
+    skip_trivia(lexer);
+    if (lexer->lookahead == ':') {
+        advance(lexer);
+        return lexer->lookahead == ':';
+    }
+    return !lexer->eof(lexer) && lexer->lookahead != ',' && lexer->lookahead != '}';
+}
+
 bool tree_sitter_rust_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     // The documentation states that if the lexical analysis fails for some reason
     // they will mark every state as valid and pass it to the external scanner
@@ -380,6 +450,11 @@ bool tree_sitter_rust_external_scanner_scan(void *payload, TSLexer *lexer, const
 
     while (iswspace(lexer->lookahead)) {
         skip(lexer);
+    }
+
+    if (valid_symbols[BEFORE_MATCH_BLOCK] && lexer->lookahead == '{') {
+        lexer->result_symbol = BEFORE_MATCH_BLOCK;
+        return before_match_block(lexer);
     }
 
     if (valid_symbols[RAW_STRING_LITERAL_START] &&

@@ -95,3 +95,82 @@ Longer json macro contents
                     (string_content))
                 (ERROR))
         (MISSING ";")))
+
+================================================================================
+Missing closing parenthesis before a match body
+================================================================================
+
+fn f() { match (a, #[allow(unused)] c { _ => () } }
+fn next() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (match_expression
+          value: (tuple_expression
+            (identifier)
+            (attribute_item
+              (attribute
+                (identifier)
+                arguments: (token_tree
+                  (identifier))))
+            (identifier)
+            (MISSING ")"))
+          body: (match_block
+            (match_arm
+              pattern: (match_pattern)
+              value: (unit_expression)))))))
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block)))
+
+================================================================================
+Missing tuple parenthesis before an attributed range arm
+================================================================================
+
+fn f() { match (a, #[cfg(unix)] m::c { #[cfg(unix)] /* ok */ 0..=10 => () } }
+fn next() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (match_expression
+          value: (tuple_expression
+            (identifier)
+            (attribute_item
+              (attribute
+                (identifier)
+                arguments: (token_tree
+                  (identifier))))
+            (scoped_identifier
+              path: (identifier)
+              name: (identifier))
+            (MISSING ")"))
+          body: (match_block
+            (match_arm
+              (attribute_item
+                (attribute
+                  (identifier)
+                  arguments: (token_tree
+                    (identifier))))
+              (block_comment)
+              pattern: (match_pattern
+                (range_pattern
+                  left: (integer_literal)
+                  right: (integer_literal)))
+              value: (unit_expression)))))))
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block)))

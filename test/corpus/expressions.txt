@@ -442,6 +442,125 @@ let (x, y, z) = (1, 2, 3);
       (integer_literal))))
 
 ================================================================================
+Outer attributes on tuple elements
+================================================================================
+
+(1, #[allow(deprecated)] 2);
+(#[a] x, #[b] #[c] y, #[d] (#[e] z,),);
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (tuple_expression
+      (integer_literal)
+      (attribute_item
+        (attribute
+          (identifier)
+          (token_tree
+            (identifier))))
+      (integer_literal)))
+  (expression_statement
+    (tuple_expression
+      (attribute_item
+        (attribute
+          (identifier)))
+      (identifier)
+      (attribute_item
+        (attribute
+          (identifier)))
+      (attribute_item
+        (attribute
+          (identifier)))
+      (identifier)
+      (attribute_item
+        (attribute
+          (identifier)))
+      (tuple_expression
+        (attribute_item
+          (attribute
+            (identifier)))
+        (identifier)))))
+
+================================================================================
+Grouped range and struct literal with tuple element attributes
+================================================================================
+
+(..4, #[a] (1..2), #[b] S { #[c] x, ..base });
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (tuple_expression
+      (range_expression
+        (integer_literal))
+      (attribute_item
+        (attribute
+          (identifier)))
+      (parenthesized_expression
+        (range_expression
+          (integer_literal)
+          (integer_literal)))
+      (attribute_item
+        (attribute
+          (identifier)))
+      (struct_expression
+        name: (type_identifier)
+        body: (field_initializer_list
+          (shorthand_field_initializer
+            (attribute_item
+              (attribute
+                (identifier)))
+            (identifier))
+          (base_field_initializer
+            (identifier)))))))
+
+================================================================================
+Attribute directly on a prefix range in a tuple
+:error
+================================================================================
+
+(1, #[a] ..4);
+
+--------------------------------------------------------------------------------
+
+(ERROR)
+
+================================================================================
+Attribute directly on a bounded range in a tuple
+:error
+================================================================================
+
+(#[a] 1..2, x);
+
+--------------------------------------------------------------------------------
+
+(ERROR)
+
+================================================================================
+Missing tuple element after an attribute
+:error
+================================================================================
+
+(1, #[a]);
+
+--------------------------------------------------------------------------------
+
+(ERROR)
+
+================================================================================
+Inner attribute after a tuple element
+:error
+================================================================================
+
+(1, #![a] 2);
+
+--------------------------------------------------------------------------------
+
+(ERROR)
+
+================================================================================
 Struct expressions
 ================================================================================
 
