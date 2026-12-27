@@ -1746,6 +1746,49 @@ impl<K: Debug + Ord> Display for OccupiedError<K>;
         (type_identifier)))))
 
 ================================================================================
+Constants named default
+================================================================================
+
+pub const default: u8 = 1;
+trait T {
+  const default: u8;
+}
+const fn value() -> u8 { default }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (const_item
+    (visibility_modifier)
+    name: (identifier)
+    type: (primitive_type)
+    value: (integer_literal))
+  (trait_item
+    name: (type_identifier)
+    body: (declaration_list
+      (const_item
+        name: (identifier)
+        type: (primitive_type))))
+  (function_item
+    (function_modifiers)
+    name: (identifier)
+    parameters: (parameters)
+    return_type: (primitive_type)
+    body: (block
+      (identifier))))
+
+================================================================================
+Incomplete constant named default
+:error
+================================================================================
+
+const default: u8 = ;
+
+--------------------------------------------------------------------------------
+
+(ERROR)
+
+================================================================================
 Impls with default functions
 ================================================================================
 

@@ -111,7 +111,6 @@ module.exports = grammar({
     [$.array_expression],
     [$.visibility_modifier],
     [$.visibility_modifier, $.scoped_identifier, $.scoped_type_identifier],
-    [$.foreign_mod_item, $.function_modifiers],
   ],
 
   word: $ => $.identifier,
@@ -392,7 +391,7 @@ module.exports = grammar({
     const_item: $ => seq(
       optional($.visibility_modifier),
       'const',
-      field('name', $.identifier),
+      field('name', choice($.identifier, $._reserved_identifier)),
       ':',
       field('type', $._type),
       optional(
@@ -458,13 +457,12 @@ module.exports = grammar({
       ';',
     ),
 
-    function_modifiers: $ => repeat1(choice(
-      'async',
-      'default',
-      'const',
-      'unsafe',
-      $.extern_modifier,
-    )),
+    function_modifiers: $ => {
+      // Shift the first modifier before repeating so that `const default`
+      // can be disambiguated by the following `:` or `fn`.
+      const modifier = choice('async', 'default', 'const', 'unsafe', $.extern_modifier);
+      return seq(modifier, repeat(modifier));
+    },
 
     where_clause: $ => prec.right(seq(
       'where',
