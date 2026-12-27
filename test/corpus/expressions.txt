@@ -900,6 +900,116 @@ Loop expressions
                   (boolean_literal))))))))))
 
 ================================================================================
+Break with array and tuple values
+================================================================================
+
+break [].iter();
+break [x][0];
+break 'outer [a, b][0];
+break [x; 2];
+break (a, b);
+break 'outer;
+return [a];
+loop { if break {} {} }
+break { x }[0];
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (break_expression
+      (call_expression
+        function: (field_expression
+          value: (array_expression)
+          field: (field_identifier))
+        arguments: (arguments))))
+  (expression_statement
+    (break_expression
+      (index_expression
+        (array_expression
+          (identifier))
+        (integer_literal))))
+  (expression_statement
+    (break_expression
+      (label
+        (identifier))
+      (index_expression
+        (array_expression
+          (identifier)
+          (identifier))
+        (integer_literal))))
+  (expression_statement
+    (break_expression
+      (array_expression
+        (identifier)
+        length: (integer_literal))))
+  (expression_statement
+    (break_expression
+      (tuple_expression
+        (identifier)
+        (identifier))))
+  (expression_statement
+    (break_expression
+      (label
+        (identifier))))
+  (expression_statement
+    (return_expression
+      (array_expression
+        (identifier))))
+  (expression_statement
+    (loop_expression
+      body: (block
+        (expression_statement
+          (if_expression
+            condition: (break_expression)
+            consequence: (block)))
+        (expression_statement
+          (block)))))
+  (expression_statement
+    (break_expression
+      (index_expression
+        (block
+          (identifier))
+        (integer_literal)))))
+
+================================================================================
+Labeled block as a break value
+================================================================================
+
+'a: loop { if break 'a 'b: {} {} else {} }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (loop_expression
+      (label
+        (identifier))
+      body: (block
+        (expression_statement
+          (if_expression
+            condition: (break_expression
+              (label
+                (identifier))
+              (block
+                (label
+                  (identifier))))
+            consequence: (block)
+            alternative: (else_clause
+              (block))))))))
+
+================================================================================
+Incomplete array after break
+:error
+================================================================================
+
+break [x; ];
+
+--------------------------------------------------------------------------------
+
+(ERROR)
+
+================================================================================
 For expressions
 ================================================================================
 
