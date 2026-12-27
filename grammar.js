@@ -1434,21 +1434,24 @@ module.exports = grammar({
         $.scoped_type_identifier,
       )),
       '{',
-      sepBy(',', choice($.field_pattern, $.remaining_field_pattern)),
-      optional(','),
+      repeat(seq($.field_pattern, ',')),
+      optional(choice($.field_pattern, $.remaining_field_pattern)),
       '}',
     ),
 
-    field_pattern: $ => seq(
-      optional('ref'),
-      optional($.mutable_specifier),
-      choice(
+    field_pattern: $ => choice(
+      seq(
+        optional('ref'),
+        optional($.mutable_specifier),
         field('name', alias($.identifier, $.shorthand_field_identifier)),
-        seq(
-          field('name', $._field_identifier),
-          ':',
-          field('pattern', $._pattern),
-        ),
+      ),
+      seq(
+        field('name', choice(
+          $._field_identifier,
+          alias(/0|[1-9][0-9]*/, $.integer_literal),
+        )),
+        ':',
+        field('pattern', $._pattern),
       ),
     ),
 
