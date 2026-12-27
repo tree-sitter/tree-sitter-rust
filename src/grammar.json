@@ -2063,8 +2063,17 @@
           "type": "FIELD",
           "name": "name",
           "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "identifier"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_reserved_identifier"
+              }
+            ]
           }
         },
         {
@@ -2524,32 +2533,62 @@
       ]
     },
     "function_modifiers": {
-      "type": "REPEAT1",
-      "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "async"
-          },
-          {
-            "type": "STRING",
-            "value": "default"
-          },
-          {
-            "type": "STRING",
-            "value": "const"
-          },
-          {
-            "type": "STRING",
-            "value": "unsafe"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "extern_modifier"
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "async"
+            },
+            {
+              "type": "STRING",
+              "value": "default"
+            },
+            {
+              "type": "STRING",
+              "value": "const"
+            },
+            {
+              "type": "STRING",
+              "value": "unsafe"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "extern_modifier"
+            }
+          ]
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "STRING",
+                "value": "async"
+              },
+              {
+                "type": "STRING",
+                "value": "default"
+              },
+              {
+                "type": "STRING",
+                "value": "const"
+              },
+              {
+                "type": "STRING",
+                "value": "unsafe"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "extern_modifier"
+              }
+            ]
           }
-        ]
-      }
+        }
+      ]
     },
     "where_clause": {
       "type": "PREC_RIGHT",
@@ -9679,10 +9718,6 @@
       "visibility_modifier",
       "scoped_identifier",
       "scoped_type_identifier"
-    ],
-    [
-      "foreign_mod_item",
-      "function_modifiers"
     ]
   ],
   "precedences": [],
