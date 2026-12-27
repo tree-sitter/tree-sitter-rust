@@ -57,4 +57,37 @@ mod tests {
             .set_language(&super::LANGUAGE.into())
             .expect("Error loading Rust parser");
     }
+
+    #[test]
+    fn test_insert_break_value_after_comment() {
+        use tree_sitter::{InputEdit, Parser, Point};
+
+        let mut parser = Parser::new();
+        parser.set_language(&super::LANGUAGE.into()).unwrap();
+        let source = "fn f() { loop { break /* comment */ ; } }";
+        let start = source.find(';').unwrap();
+
+        for value in ["[1]", "[1, 2]", "[].iter()", "-1", "&x"] {
+            let mut tree = parser.parse(source, None).unwrap();
+            let mut edited = source.to_owned();
+            edited.insert_str(start, value);
+            let end = start + value.len();
+            tree.edit(&InputEdit {
+                start_byte: start,
+                old_end_byte: start,
+                new_end_byte: end,
+                start_position: Point::new(0, start),
+                old_end_position: Point::new(0, start),
+                new_end_position: Point::new(0, end),
+            });
+            let incremental = parser.parse(&edited, Some(&tree)).unwrap();
+            let fresh = parser.parse(&edited, None).unwrap();
+            assert!(!fresh.root_node().has_error(), "{edited}");
+            assert_eq!(
+                incremental.root_node().to_sexp(),
+                fresh.root_node().to_sexp(),
+                "{edited}"
+            );
+        }
+    }
 }
