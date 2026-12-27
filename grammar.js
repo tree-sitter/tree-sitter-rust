@@ -112,6 +112,9 @@ module.exports = grammar({
     [$.visibility_modifier],
     [$.visibility_modifier, $.scoped_identifier, $.scoped_type_identifier],
     [$.foreign_mod_item, $.function_modifiers],
+
+    // A block after `break` can belong to an enclosing condition.
+    [$.break_expression],
   ],
 
   word: $ => $.identifier,
@@ -130,7 +133,7 @@ module.exports = grammar({
     empty_statement: _ => ';',
 
     expression_statement: $ => choice(
-      seq($._expression, ';'),
+      seq($._complete_expression, ';'),
       prec(1, $._expression_ending_with_block),
     ),
 
@@ -265,7 +268,7 @@ module.exports = grammar({
     attribute: $ => seq(
       $._path,
       optional(choice(
-        seq('=', field('value', $._expression)),
+        seq('=', field('value', $._complete_expression)),
         field('arguments', alias($.delim_token_tree, $.token_tree)),
       )),
     ),
@@ -348,7 +351,7 @@ module.exports = grammar({
       ))),
       optional(seq(
         '=',
-        field('value', $._expression),
+        field('value', $._complete_expression),
       )),
     ),
 
@@ -398,7 +401,7 @@ module.exports = grammar({
       optional(
         seq(
           '=',
-          field('value', $._expression),
+          field('value', $._complete_expression),
         ),
       ),
       ';',
@@ -417,7 +420,7 @@ module.exports = grammar({
       field('type', $._type),
       optional(seq(
         '=',
-        field('value', $._expression),
+        field('value', $._complete_expression),
       )),
       ';',
     ),
@@ -609,7 +612,7 @@ module.exports = grammar({
       )),
       optional(seq(
         '=',
-        field('value', $._expression),
+        field('value', $._complete_expression),
       )),
       optional(seq(
         'else',
@@ -766,7 +769,7 @@ module.exports = grammar({
       field('element', $._type),
       optional(seq(
         ';',
-        field('length', $._expression),
+        field('length', $._complete_expression),
       )),
       ']',
     ),
@@ -961,6 +964,11 @@ module.exports = grammar({
       $.range_expression,
     ),
 
+    // At a delimiter, a reused expression must be complete. If an edit
+    // inserts an operand after a comment in `break /* ... */ ;`, a bare
+    // _expression could otherwise continue as an index or binary expression.
+    _complete_expression: $ => $._expression,
+
     _expression_ending_with_block: $ => choice(
       $.unsafe_block,
       $.async_block,
@@ -1115,7 +1123,7 @@ module.exports = grammar({
 
     arguments: $ => seq(
       '(',
-      sepBy(',', seq(repeat($.attribute_item), $._expression)),
+      sepBy(',', seq(repeat($.attribute_item), $._complete_expression)),
       optional(','),
       ')',
     ),
@@ -1125,12 +1133,12 @@ module.exports = grammar({
       repeat($.attribute_item),
       choice(
         seq(
-          $._expression,
+          $._complete_expression,
           ';',
-          field('length', $._expression),
+          field('length', $._complete_expression),
         ),
         seq(
-          sepBy(',', seq(repeat($.attribute_item), $._expression)),
+          sepBy(',', seq(repeat($.attribute_item), $._complete_expression)),
           optional(','),
         ),
       ),
@@ -1139,16 +1147,16 @@ module.exports = grammar({
 
     parenthesized_expression: $ => seq(
       '(',
-      $._expression,
+      $._complete_expression,
       ')',
     ),
 
     tuple_expression: $ => seq(
       '(',
       repeat($.attribute_item),
-      seq($._expression, ','),
-      repeat(seq($._expression, ',')),
-      optional($._expression),
+      seq($._complete_expression, ','),
+      repeat(seq($._complete_expression, ',')),
+      optional($._complete_expression),
       ')',
     ),
 
@@ -1183,12 +1191,12 @@ module.exports = grammar({
       repeat($.attribute_item),
       field('field', choice($._field_identifier, $.integer_literal)),
       ':',
-      field('value', $._expression),
+      field('value', $._complete_expression),
     ),
 
     base_field_initializer: $ => seq(
       '..',
-      $._expression,
+      $._complete_expression,
     ),
 
     if_expression: $ => prec.right(seq(
@@ -1247,7 +1255,7 @@ module.exports = grammar({
       field('pattern', $.match_pattern),
       '=>',
       choice(
-        seq(field('value', $._expression), ','),
+        seq(field('value', $._complete_expression), ','),
         field('value', prec(1, $._expression_ending_with_block)),
       ),
     )),
@@ -1256,7 +1264,7 @@ module.exports = grammar({
       repeat(choice($.attribute_item, $.inner_attribute_item)),
       field('pattern', $.match_pattern),
       '=>',
-      field('value', $._expression),
+      field('value', $._complete_expression),
       optional(','),
     ),
 
@@ -1317,11 +1325,21 @@ module.exports = grammar({
 
     label: $ => seq('\'', $.identifier),
 
-    break_expression: $ => prec.left(seq('break', optional($.label), optional($._expression))),
+    break_expression: $ => {
+      const prefix = seq('break', optional($.label));
+      return choice(
+        // Shift the value before reducing a bare break, as for return.
+        prec.left(seq(prefix, $._expression)),
+        prec.dynamic(1, prec(-1, prefix)),
+        // Only an unlabeled block can also be the body of an enclosing
+        // condition. Prefer that reading in `if break {} {}`.
+        prec(-2, seq(prefix, alias($._unlabeled_block, $.block))),
+      );
+    },
 
     continue_expression: $ => prec.left(seq('continue', optional($.label))),
 
-    index_expression: $ => prec(PREC.call, seq($._expression, '[', $._expression, ']')),
+    index_expression: $ => prec(PREC.call, seq($._expression, '[', $._complete_expression, ']')),
 
     await_expression: $ => prec(PREC.field, seq(
       $._expression,
@@ -1362,9 +1380,13 @@ module.exports = grammar({
 
     block: $ => seq(
       optional(seq($.label, ':')),
+      $._unlabeled_block,
+    ),
+
+    _unlabeled_block: $ => seq(
       '{',
       repeat($._statement),
-      optional($._expression),
+      optional($._complete_expression),
       '}',
     ),
 
