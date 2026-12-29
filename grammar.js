@@ -980,6 +980,7 @@ module.exports = grammar({
         $.scoped_identifier,
         $.identifier,
         $._reserved_identifier,
+        alias(choice(...primitiveTypes), $.identifier),
       )),
       '!',
       alias($.delim_token_tree, $.token_tree),

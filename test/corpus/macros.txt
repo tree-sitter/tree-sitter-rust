@@ -39,6 +39,49 @@ f::g::h!{};
       (token_tree))))
 
 ================================================================================
+Macro invocation - primitive type names
+================================================================================
+
+fn example(value: i32) {
+    let a = str!["value"];
+    i32!();
+    bool!{value};
+    macros::char!();
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        pattern: (identifier)
+        type: (primitive_type)))
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        value: (macro_invocation
+          macro: (identifier)
+          (token_tree
+            (string_literal
+              (string_content)))))
+      (expression_statement
+        (macro_invocation
+          macro: (identifier)
+          (token_tree)))
+      (expression_statement
+        (macro_invocation
+          macro: (identifier)
+          (token_tree (identifier))))
+      (expression_statement
+        (macro_invocation
+          macro: (scoped_identifier
+            path: (identifier)
+            name: (identifier))
+          (token_tree))))))
+
+================================================================================
 Macro invocation - arbitrary tokens
 ================================================================================
 
