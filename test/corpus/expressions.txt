@@ -1408,3 +1408,32 @@ let a = &raw const b;
     (identifier)
     (reference_expression
       (identifier))))
+
+================================================================================
+Return a closure without parameters
+================================================================================
+
+return || ready || fallback;
+return ready || fallback;
+return | | ready;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (return_expression
+      (closure_expression
+        (closure_parameters)
+        (binary_expression
+          (identifier)
+          (identifier)))))
+  (expression_statement
+    (return_expression
+      (binary_expression
+        (identifier)
+        (identifier))))
+  (expression_statement
+    (return_expression
+      (closure_expression
+        (closure_parameters)
+        (identifier)))))

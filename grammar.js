@@ -1306,13 +1306,17 @@ module.exports = grammar({
       ),
     )),
 
-    closure_parameters: $ => seq(
-      '|',
-      sepBy(',', choice(
-        $._pattern,
-        $.parameter,
-      )),
-      '|',
+    closure_parameters: $ => choice(
+      seq(
+        '|',
+        sepBy(',', choice(
+          $._pattern,
+          $.parameter,
+        )),
+        '|',
+      ),
+      // The lexer can produce the logical-OR token here (e.g. after `return`).
+      '||',
     ),
 
     label: $ => seq('\'', $.identifier),
